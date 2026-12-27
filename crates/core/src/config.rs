@@ -305,7 +305,7 @@ pub struct Ai {
 impl Default for General {
     fn default() -> Self {
         Self {
-            language: crate::i18n::AUTO.into(),
+            language: "ru".into(),
             name: String::new(),
             size: Size::Normal,
             replace_taskbar: true,
@@ -522,6 +522,7 @@ mod tests {
     }
     #[test]
     fn languages_round_trip() {
+        assert_eq!(Config::default().general.language, "ru");
         for lang in ["auto", "en", "pl", "ru"] {
             let c = Config::parse(&format!("[general]\nlanguage = \"{lang}\"\n"));
             assert_eq!(Config::parse(&toml::to_string_pretty(&c).unwrap()), c);

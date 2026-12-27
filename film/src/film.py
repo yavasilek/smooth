@@ -1124,7 +1124,7 @@ def tail(s, t):
         )
         u = clamp((t - TAG - BT / 2) / 0.55)
         e = 1 - (1 - u) ** 3
-        s.say(m, 'github.com/fursonek/smooth', 960, 772 + 16 * (1 - e), 50, (0.76, 0.71, 1.0), alpha=min(1, u * 2.2), blur=3 * (1 - e), anchor='m')
+        s.say(m, 'github.com/yavasilek/smooth', 960, 772 + 16 * (1 - e), 50, (0.76, 0.71, 1.0), alpha=min(1, u * 2.2), blur=3 * (1 - e), anchor='m')
 
 
 # ---- how one becomes the next --------------------------------------------------------------

@@ -3,6 +3,13 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.6.1
+
+- Русский язык по умолчанию на новой установке; прежний выбор языка сохраняется.
+- Русская справка командной строки и русская главная страница репозитория.
+- Проверка обновлений и загрузка только из yavasilek/smooth с проверкой SHA-256 и откатом при неудачном запуске.
+- Независимый выпуск Windows x64 с тестами и контрольной суммой; авторство и GPL сохранены.
+
 ## 0.6.0
 
 ### New
