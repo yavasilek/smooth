@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Тег версии, например v0.6.1"
+        description: "Тег версии (например v0.7.2)"
         required: true
         type: string
 
@@ -15,7 +15,13 @@ env:
 jobs:
   # Everything that runs code of others, such as the build scripts of libraries, happens here and may only read.
   build:
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, file: smooth.exe }
+          - { os: windows-11-arm, file: smooth-arm64.exe }
+    runs-on: ${{ matrix.os }}
+    # Publish only when both architecture builds pass.
     permissions:
       contents: read
     defaults:
@@ -37,10 +43,16 @@ jobs:
       - run: cargo build --release --locked -p smooth-shell
       - name: It says what it should
         run: test "$(target/release/smooth.exe --version | tr -d '\r')" = "Smooth ${TAG#v}"
-      - run: mkdir out && cp target/release/smooth.exe notes.md out && cd out && sha256sum -t smooth.exe > SHA256SUMS.txt
+      - name: It starts on a fresh Windows, without the Visual C++ runtime
+        run: "! grep -aqi vcruntime140 target/release/smooth.exe"
+      - run: mkdir out && cp target/release/smooth.exe "out/$FILE" && cd out && sha256sum -t "$FILE" > "$FILE.sha256"
+        env:
+          FILE: ${{ matrix.file }}
+      - if: matrix.file == 'smooth.exe'
+        run: cp notes.md out
       - uses: actions/upload-artifact@v4
         with:
-          name: release
+          name: release-${{ matrix.file }}
           path: out
           if-no-files-found: error
 
@@ -61,13 +73,13 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: release
+          pattern: release-*
+          merge-multiple: true
           path: out
-      - run: sha256sum --check --strict SHA256SUMS.txt
+      - run: cat smooth*.sha256 > SHA256SUMS.txt && sha256sum --check --strict SHA256SUMS.txt
         working-directory: out
       - name: Attest build provenance
         uses: actions/attest@v4
         with:
-          subject-path: out/smooth.exe
-      # Running copies look for a file of this name, and compare it with the sum GitHub keeps.
-      - run: gh release create "$TAG" out/smooth.exe out/SHA256SUMS.txt --target "${{ github.sha }}" --title "Smooth ${TAG#v}" --notes-file out/notes.md
+          subject-path: out/smooth*.exe
+      - run: gh release create "$TAG" out/smooth*.exe out/SHA256SUMS.txt --target "${{ github.sha }}" --title "Smooth ${TAG#v}" --notes-file out/notes.md
