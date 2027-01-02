@@ -3,7 +3,7 @@ use super::bar::{greeting, music_color};
 use crate::state::*;
 use crate::ui::*;
 use smooth_compose::Align;
-use smooth_core::date::{countdown, minutes, part, Part};
+use smooth_core::date::{countdown, part, Part};
 use smooth_core::i18n::{capital, pair, tr, weekday_short};
 use smooth_core::stash::StashKind;
 use smooth_core::{rect, Rect};
@@ -144,11 +144,18 @@ pub fn draw(ui: &mut Ui) {
         ui.spot(b, &tr("Update to {}").replace("{}", &r.version.to_string()), 15.0, Act::Open(What::Update));
         head.cut_right(8.0);
     }
-    let time = st.clock(minutes(st.now));
-    let w = ui.p.measure(&time, 30.0, 600) + 6.0;
-    ui.right(&time, head.cut_right(w), 30.0, 600, c.text);
+    let time = st.bar_clock(st.now);
+    let hello = greeting(st);
+    // Leave room for the greeting even with seconds, AM/PM and the update button.
+    let mut size = 30.0;
+    if st.cfg.status.seconds {
+        let room = head.w - ui.p.measure(&hello, 19.0, 600) - 18.0;
+        size = (size * room / ui.p.measure(&time, size, 600)).floor().clamp(21.0, size);
+    }
+    let w = ui.p.measure(&time, size, 600) + 6.0;
+    ui.right(&time, head.cut_right(w), size, 600, c.text);
     head.cut_right(10.0);
-    ui.text(&greeting(st), rect(head.x, head.y + 2.0, head.w, 26.0), 19.0, 600, c.text);
+    ui.text(&hello, rect(head.x, head.y + 2.0, head.w, 26.0), 19.0, 600, c.text);
     let mut date = capital(&st.long_date(st.today()));
     if let Some(d) = st.second(st.today()) {
         date += &format!(" · {}", d.full);
@@ -722,6 +729,26 @@ mod tests {
     use crate::ui::tests::{screen, state, Easel};
     use smooth_core::config::Edge;
     use smooth_platform::notify::Note;
+
+    #[test]
+    fn the_header_changes_each_second_only_when_requested() {
+        let easel = Easel::new();
+        let (ctx, mut st) = (screen(1080.0), state());
+        let header = |st: &State| {
+            let (w, h) = size(st, ctx);
+            easel.gfx.offscreen(w as u32, 68, 1.0, |p| p.inner(rect(0.0, 0.0, w, h), |p| draw(&mut Ui::new(p, st, ctx)))).unwrap()
+        };
+        for h24 in [true, false] {
+            st.look.h24 = h24;
+            for seconds in [true, false] {
+                st.cfg.status.seconds = seconds;
+                st.now = st.day.at(18 * 60 + 47) + 7;
+                let before = header(&st);
+                st.now += 1;
+                assert_eq!(header(&st) != before, seconds, "24-hour clock: {h24}");
+            }
+        }
+    }
 
     fn notes(n: u32) -> Vec<Note> {
         (1..=n)

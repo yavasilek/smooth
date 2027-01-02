@@ -7,6 +7,8 @@ those who use Smooth: what they will notice, in plain words.
 
 ### Сборка yavasilek/smooth
 
+- Часы домашней панели показывают секунды только при включённой настройке и видимости панели (Volfheim, smooth-ru).
+
 - Независимый канал обновлений, проверка SHA-256, русский язык по умолчанию и совместимость x64/ARM64.
 
 

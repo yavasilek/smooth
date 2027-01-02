@@ -62,6 +62,11 @@ fn next_due_reminder(st: &State, last: i64, now: i64, reminded: &HashSet<(i64, S
     Some((start, title.to_owned(), body, link.map(str::to_owned)))
 }
 
+/// Home has its own clock even when the status island is out of sight.
+fn clock_ticks(cfg: &Config, status_visible: bool, home_visible: bool) -> bool {
+    cfg.status.seconds && (home_visible || status_visible && cfg.status.shows(Symbol::Clock))
+}
+
 /// Milliseconds until the computer is measured again; `None` when nobody would see it. `looks`: how often it was since somebody could see it.
 fn measure_every(on_bar: bool, opened: bool, game: bool, looks: u32) -> Option<u64> {
     match () {
@@ -93,7 +98,7 @@ fn clicked() -> bool {
 pub enum Tick {
     Minute,
     Second,
-    /// The next second on the clock of the bar.
+    /// The next second on the bar or in Home.
     Clock,
     Stats,
     /// Something the pill shows has run out.
@@ -888,7 +893,7 @@ impl App {
                 let _ = self.to.stats.send(None);
             }
         }
-        if !(self.st.cfg.status.seconds && self.st.cfg.status.shows(Symbol::Clock) && self.shows(|i| i == Island::Status)) {
+        if !clock_ticks(&self.st.cfg, self.shows(|i| i == Island::Status), self.visible && self.panel() == Some(&What::Home)) {
             self.cancel(Tick::Clock);
         } else if !self.waiting(Tick::Clock) {
             self.after(Tick::Clock, 0);
@@ -4175,6 +4180,22 @@ mod tests {
         assert!(!progress_moves(true, 60.0, 60.0));
         assert!(progress_moves(true, 59.9, 60.0));
         assert!(progress_moves(true, 0.0, 60.0));
+    }
+
+    #[test]
+    fn only_a_visible_clock_needs_seconds() {
+        let mut cfg = Config::default();
+        cfg.status.seconds = false;
+        assert!(!clock_ticks(&cfg, true, true));
+        cfg.status.seconds = true;
+        assert!(!clock_ticks(&cfg, false, false));
+        assert!(clock_ticks(&cfg, true, false));
+        assert!(clock_ticks(&cfg, false, true));
+        cfg.status.show(Symbol::Clock, false);
+        assert!(!clock_ticks(&cfg, true, false));
+        assert!(clock_ticks(&cfg, true, true));
+        assert_ne!(views::topics(&What::Home) & topic::SECOND, 0);
+        assert_eq!(views::topics(&What::Calendar) & topic::SECOND, 0);
     }
 
     #[test]
